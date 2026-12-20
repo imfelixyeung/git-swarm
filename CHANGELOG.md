@@ -1,5 +1,11 @@
 # @imfelixyeung/git-swarm
 
+## 0.4.2
+
+### Patch Changes
+
+- [#46](https://github.com/imfelixyeung/git-swarm/pull/46) [`7dd194a`](https://github.com/imfelixyeung/git-swarm/commit/7dd194a8135fd899ed13ddb91ffc78fb43665a98) Thanks [@imfelixyeung](https://github.com/imfelixyeung)! - feat: add --merge and --no-merge to log command
+
 ## 0.4.1
 
 ### Patch Changes
