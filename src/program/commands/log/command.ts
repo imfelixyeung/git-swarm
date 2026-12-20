@@ -14,6 +14,7 @@ type LogOptions = {
     exactDate: boolean;
     author: boolean;
     reverse: boolean;
+    merges: boolean | undefined;
 };
 
 type LogRow = {
@@ -43,6 +44,8 @@ export const logCommand = new Command("log")
         "-r, --reverse",
         "show commits in reverse chronological order (newest at bottom)",
     )
+    .option("--merges", "Only print merge commits")
+    .option("--no-merges", "Excludes merge commits")
     .action(async (rev: string | null, options: LogOptions) => {
         const programOptions = getProgramOptions();
         const root = process.cwd();
@@ -52,6 +55,8 @@ export const logCommand = new Command("log")
             ...(options.after ? [`--after=${options.after}`] : []),
             ...(options.before ? [`--before=${options.before}`] : []),
             ...(options.reverse ? ["--reverse"] : []),
+            ...(options.merges === true ? ["--merges"] : []),
+            ...(options.merges === false ? ["--no-merges"] : []),
         ];
         const log = await forEachRepo(
             root,
