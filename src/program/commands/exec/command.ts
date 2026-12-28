@@ -1,5 +1,5 @@
 import { Command } from "commander";
-import { forEachRepo } from "@/git/worker";
+import { buildRepoEnv, forEachRepo } from "@/git/worker";
 import { getProgramOptions } from "@/program";
 import { c } from "@/utils/colour";
 
@@ -17,12 +17,14 @@ const runCommand = async (
     name: string,
     cwd: string,
     command: string[],
+    env: NodeJS.ProcessEnv,
 ): Promise<ExecResult> => {
     const subprocess = Bun.spawn({
         cmd: command,
         cwd,
         stdout: "pipe",
         stderr: "pipe",
+        env,
     });
 
     const [stdout, stderr] = await Promise.all([
@@ -60,8 +62,13 @@ export const execCommand = new Command("exec")
         const root = process.cwd();
         const results = await forEachRepo(
             root,
-            async ({ path }) =>
-                runCommand(path.relative, path.absolute, command),
+            async ({ path, environment }) =>
+                runCommand(
+                    path.relative,
+                    path.absolute,
+                    command,
+                    buildRepoEnv(environment),
+                ),
             programOptions,
         );
 

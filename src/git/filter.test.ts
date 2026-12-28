@@ -59,6 +59,7 @@ const makeRepo = (
     statusOverrides: StatusOverrides = {},
     remotes: RemoteWithRefs[] = [],
     branches: BranchList = defaultBranches,
+    environment: Record<string, string> = {},
 ): GitRepository => {
     const git = {
         status: mock(async () => makeStatus(statusOverrides)),
@@ -69,6 +70,7 @@ const makeRepo = (
     return {
         path: { absolute: "/tmp/foo", relative: "foo" },
         git,
+        environment,
     };
 };
 
@@ -323,6 +325,86 @@ describe("repoMatchesFilter", () => {
                 true,
             );
             expect(await matches(repo, 'name == "bar"')).toBe(false);
+        });
+    });
+
+    describe("environment", () => {
+        test("matches custom environment variables", async () => {
+            const repo = makeRepo({}, [], defaultBranches, {
+                CUSTOM_ENV: "test",
+                GIT_SSH_COMMAND: "ssh -i ~/.ssh/id_test",
+            });
+            expect(
+                await matches(repo, 'environment.CUSTOM_ENV == "test"'),
+            ).toBe(true);
+            expect(
+                await matches(repo, "environment.CUSTOM_ENV == 'test'"),
+            ).toBe(true);
+            expect(
+                await matches(repo, 'environment.CUSTOM_ENV == "prod"'),
+            ).toBe(false);
+            expect(
+                await matches(
+                    repo,
+                    'environment.GIT_SSH_COMMAND == "ssh -i ~/.ssh/id_test"',
+                ),
+            ).toBe(true);
+            expect(
+                await matches(
+                    repo,
+                    'environment["GIT_SSH_COMMAND"] == "ssh -i ~/.ssh/id_test"',
+                ),
+            ).toBe(true);
+        });
+
+        test("treats missing variables as null", async () => {
+            const repo = makeRepo({}, [], defaultBranches, {
+                CUSTOM_ENV: "test",
+            });
+            expect(await matches(repo, "environment.MISSING == null")).toBe(
+                true,
+            );
+            expect(await matches(repo, 'environment.MISSING == "test"')).toBe(
+                false,
+            );
+            expect(await matches(repo, "environment.CUSTOM_ENV != null")).toBe(
+                true,
+            );
+        });
+
+        test("exposes an empty map when no environment is configured", async () => {
+            const repo = makeRepo();
+            expect(await matches(repo, "environment.CUSTOM_ENV == null")).toBe(
+                true,
+            );
+            expect(
+                await matches(repo, 'environment.CUSTOM_ENV == "test"'),
+            ).toBe(false);
+        });
+
+        test("combines with other context fields without running git for env-only expressions", async () => {
+            const repo = makeRepo({}, [], defaultBranches, {
+                CUSTOM_ENV: "test",
+            });
+            expect(
+                await matches(
+                    repo,
+                    'environment.CUSTOM_ENV == "test" && clean',
+                ),
+            ).toBe(true);
+            expect(repo.git.status).toHaveBeenCalledTimes(1);
+            expect(repo.git.getRemotes).toHaveBeenCalledTimes(0);
+
+            const envRepo = makeRepo({}, [], defaultBranches, {
+                CUSTOM_ENV: "test",
+            });
+            expect(
+                await matches(envRepo, 'environment.CUSTOM_ENV == "test"'),
+            ).toBe(true);
+            expect(envRepo.git.status).toHaveBeenCalledTimes(0);
+            expect(envRepo.git.branch).toHaveBeenCalledTimes(0);
+            expect(envRepo.git.branchLocal).toHaveBeenCalledTimes(0);
+            expect(envRepo.git.getRemotes).toHaveBeenCalledTimes(0);
         });
     });
 

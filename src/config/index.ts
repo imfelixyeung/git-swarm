@@ -18,6 +18,7 @@ export const configSchema = z.object({
         .array(
             z.object({
                 path: z.string(),
+                environment: z.record(z.string(), z.string()).nullish(),
             }),
         )
         .nullish(),
