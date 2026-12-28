@@ -6,6 +6,7 @@ import {
     defaultConfig,
     type GitSwarmConfig,
 } from "@/config";
+import { compileQuery } from "@/git/filter";
 import { forEachRepo } from "@/git/worker";
 import { getProgramOptions } from "@/program";
 import { c } from "@/utils/colour";
@@ -36,6 +37,7 @@ export const initCommand = new Command("init")
         const root = process.cwd();
         const repos = await forEachRepo(root, async (repo) => repo, {
             ...programOptions,
+            where: compileQuery(""),
             skipConfig: true,
         });
 

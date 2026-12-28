@@ -7,6 +7,7 @@ import { type GitProvider, parseGitRemoteRefs } from "./remote";
 export interface RepoQueryContext {
     name: string;
     path: string;
+    environment: Record<string, string>;
 
     branch: string | null;
     branches: string[];
@@ -135,6 +136,9 @@ const createRepoQueryContext = (repo: GitRepository): RepoQueryContext => {
             }
             if (property === "path") {
                 return repo.path.relative;
+            }
+            if (property === "environment") {
+                return repo.environment ?? {};
             }
             if (property === "branches") {
                 return allBranches();

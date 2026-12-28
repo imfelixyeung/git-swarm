@@ -11,6 +11,8 @@ export type GitRepository = {
         relative: string;
     };
     git: SimpleGit;
+    /** Custom environment variables defined for this repository in config. */
+    environment?: Record<string, string>;
 };
 
 type Options = { skipConfig: boolean };

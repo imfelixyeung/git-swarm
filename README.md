@@ -87,6 +87,9 @@ git swarm --where '"remotes/origin/main" in branches' status
 
 # Only repos whose remote is hosted under github.com/imfelixyeung
 git swarm --where 'remote.host == "github.com" && remote.owner == "imfelixyeung"' pull
+
+# Only repos with CUSTOM_ENV=test in git-swarm.config.yaml
+git swarm --where "environment.CUSTOM_ENV == 'test'" status
 ```
 
 Available context fields:
@@ -111,10 +114,11 @@ Available context fields:
 | `remote.host` | Remote host |
 | `remote.owner` | Repository owner |
 | `remote.repo` | Repository name |
+| `environment.<NAME>` | Value of a custom environment variable defined for the repo in `git-swarm.config.yaml` |
 
 The `remote.*` fields describe the `origin` remote when present, otherwise the first remote. Fields that require `git status` (branch, divergence, worktree counts, ...), the branch lists, and the `remote.*` fields are only fetched when the expression references them.
 
-Use JEXL operators: `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||`, `!`, and `in` for substring checks on strings (for example `'"issue" in branch'`) or membership checks on arrays (for example `'"feature/cool" in branches'`).
+Use JEXL operators: `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||`, `!`, and `in` for substring checks on strings (for example `'"issue" in branch'`) or membership checks on arrays (for example `'"feature/cool" in branches'`). Use `environment.VAR == null` to test whether a custom variable is unset, and `environment["VAR-NAME"]` for variable names that are not valid identifiers.
 
 ### Parallel Execution
 
@@ -125,6 +129,27 @@ git swarm --parallel 4 fetch
 # Run arbitrary commands in parallel
 git swarm --parallel 8 exec "git reset --hard origin/main"
 ```
+
+## Configuration
+
+`git-swarm.config.yaml` in the swarm root stores default options and per-repository environment variables:
+
+```yaml
+options:
+  parallel: 1
+  where: ""
+
+repositories:
+  - path: "."
+    environment:
+      CUSTOM_ENV: test
+  - path: "apps/web"
+    environment:
+      CUSTOM_ENV: prod
+      GIT_SSH_COMMAND: "ssh -i ~/.ssh/id_ed25519_web"
+```
+
+Values in `repositories[].environment` must be strings. For each repository, they are merged over the current process environment when git-swarm runs git commands or `exec`, allowing a repository to override variables such as `GIT_SSH_COMMAND` or define its own. These variables are also available to `--where` expressions under `environment`. Running `git-swarm config refresh` keeps existing `environment` entries for repositories that are still present.
 
 ## Examples
 

@@ -1,6 +1,7 @@
-import { relative } from "node:path";
+import { relative, resolve } from "node:path";
 import pLimit from "p-limit";
 import simpleGit from "simple-git";
+import { config } from "@/config";
 import { findGitRepositoryPaths, type GitRepository } from "@/git/discover";
 import { filterNotNull } from "@/utils/filter-not-null";
 import { SwarmProgressBar } from "@/utils/swarm-progress-bar";
@@ -12,6 +13,10 @@ type ForEachRepoOptions = {
     progress: boolean;
     skipConfig?: boolean;
 };
+
+export const buildRepoEnv = (
+    environment?: Record<string, string>,
+): NodeJS.ProcessEnv => ({ ...process.env, ...environment });
 
 export const forEachRepo = async <T>(
     root: string,
@@ -26,15 +31,32 @@ export const forEachRepo = async <T>(
         }),
     );
 
+    const configRepos = options.skipConfig
+        ? []
+        : ((await config.get().then((c) => c.repositories)) ?? []);
+    const environmentsByPath = new Map(
+        configRepos.map((repo) => [
+            resolve(root, repo.path),
+            repo.environment ?? {},
+        ]),
+    );
+
     const repos: GitRepository[] = await Promise.all(
         paths.map((path) =>
             limit(async () => {
+                const environment = environmentsByPath.get(resolve(root, path));
+                const git = simpleGit(path, { baseDir: path });
+                if (environment && Object.keys(environment).length > 0) {
+                    git.env(buildRepoEnv(environment));
+                }
+
                 const repo: GitRepository = {
                     path: {
                         absolute: path,
                         relative: relative(root, path) || ".",
                     },
-                    git: simpleGit(path, { baseDir: path }),
+                    git,
+                    environment,
                 };
                 if (!(await repoMatchesFilter(repo, options.where))) {
                     return null;
