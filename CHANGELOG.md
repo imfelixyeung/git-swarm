@@ -1,5 +1,11 @@
 # @imfelixyeung/git-swarm
 
+## 0.5.0
+
+### Minor Changes
+
+- [#48](https://github.com/imfelixyeung/git-swarm/pull/48) [`6d30cad`](https://github.com/imfelixyeung/git-swarm/commit/6d30cad9e94b0daa4f5edccee9c3b1baf2b85410) Thanks [@imfelixyeung](https://github.com/imfelixyeung)! - feat: support per-repository environment variables in config and --where filtering
+
 ## 0.4.2
 
 ### Patch Changes
