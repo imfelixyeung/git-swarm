@@ -201,7 +201,7 @@ export const installCommand = new Command("install")
         // directory does not fail due to a non-empty directory.
         await Bun.write(
             join(targetRoot, CONFIG_FILE_NAME),
-            YAML.stringify(swarmConfig, null, 4),
+            YAML.stringify(swarmConfig, null, 2),
         );
 
         console.log(
