@@ -18,6 +18,8 @@ export const configSchema = z.object({
         .array(
             z.object({
                 path: z.string(),
+                url: z.string().nullish(),
+                branch: z.string().nullish(),
                 environment: z.record(z.string(), z.string()).nullish(),
             }),
         )

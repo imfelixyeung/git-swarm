@@ -5,7 +5,11 @@ import { join } from "node:path";
 
 const cliPath = join(import.meta.dir, "../cli.ts");
 
-const runCli = async (cwd: string, args: string[]) => {
+const runCli = async (
+    cwd: string,
+    args: string[],
+    extraEnv: Record<string, string> = {},
+) => {
     const subprocess = Bun.spawn({
         cmd: ["bun", cliPath, ...args],
         cwd,
@@ -14,6 +18,7 @@ const runCli = async (cwd: string, args: string[]) => {
         env: {
             PATH: process.env.PATH ?? "",
             HOME: process.env.HOME ?? "",
+            ...extraEnv,
         },
     });
     const [stdout, stderr] = await Promise.all([
@@ -124,5 +129,45 @@ repositories:
         expect(yaml).toContain("repo-a");
         expect(yaml).toContain("repo-b");
         expect(yaml).toContain("CUSTOM_ENV: test");
+    });
+
+    test("works when invoked via git subcommand environment and with GIT_SSH_COMMAND", async () => {
+        await writeFile(
+            join(root, "git-swarm.config.yaml"),
+            `repositories:
+    - path: repo-a
+      environment:
+          GIT_SSH_COMMAND: ssh -i /nonexistent-key
+          CUSTOM_ENV: from-config
+`,
+        );
+        const gitExecPath = (
+            await new Response(
+                Bun.spawn(["git", "--exec-path"], {
+                    stdout: "pipe",
+                }).stdout,
+            ).text()
+        ).trim();
+        const gitSubcommandEnv = {
+            GIT_EXEC_PATH: gitExecPath,
+            GIT_EDITOR: "false",
+            GIT_PAGER: "cat",
+            GIT_SEQUENCE_EDITOR: "false",
+            GIT_PREFIX: "",
+            GIT_TERMINAL_PROMPT: "0",
+            PAGER: "cat",
+        };
+
+        const status = await runCli(root, ["status"], gitSubcommandEnv);
+        expect(status.exitCode).toBe(0);
+        expect(status.stdout).toContain("repo-a");
+
+        const exec = await runCli(
+            root,
+            ["exec", "sh", "-c", "echo CUSTOM=$CUSTOM_ENV"],
+            gitSubcommandEnv,
+        );
+        expect(exec.exitCode).toBe(0);
+        expect(exec.stdout).toContain("CUSTOM=from-config");
     });
 });

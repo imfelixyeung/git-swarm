@@ -1,11 +1,13 @@
 import { relative, resolve } from "node:path";
 import pLimit from "p-limit";
-import simpleGit from "simple-git";
 import { config } from "@/config";
 import { findGitRepositoryPaths, type GitRepository } from "@/git/discover";
+import { createRepoGit } from "@/git/environment";
 import { filterNotNull } from "@/utils/filter-not-null";
 import { SwarmProgressBar } from "@/utils/swarm-progress-bar";
 import { type RepoQuery, repoMatchesFilter } from "./filter";
+
+export { buildRepoEnv } from "./environment";
 
 type ForEachRepoOptions = {
     parallel: number;
@@ -13,10 +15,6 @@ type ForEachRepoOptions = {
     progress: boolean;
     skipConfig?: boolean;
 };
-
-export const buildRepoEnv = (
-    environment?: Record<string, string>,
-): NodeJS.ProcessEnv => ({ ...process.env, ...environment });
 
 export const forEachRepo = async <T>(
     root: string,
@@ -45,10 +43,7 @@ export const forEachRepo = async <T>(
         paths.map((path) =>
             limit(async () => {
                 const environment = environmentsByPath.get(resolve(root, path));
-                const git = simpleGit(path, { baseDir: path });
-                if (environment && Object.keys(environment).length > 0) {
-                    git.env(buildRepoEnv(environment));
-                }
+                const git = createRepoGit(path, environment);
 
                 const repo: GitRepository = {
                     path: {
