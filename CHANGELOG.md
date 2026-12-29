@@ -1,5 +1,11 @@
 # @imfelixyeung/git-swarm
 
+## 0.6.0
+
+### Minor Changes
+
+- [#50](https://github.com/imfelixyeung/git-swarm/pull/50) [`02f214f`](https://github.com/imfelixyeung/git-swarm/commit/02f214f0ec694e36ae33750a1d1fe76f85f4b46e) Thanks [@imfelixyeung](https://github.com/imfelixyeung)! - feat: add config install command and save remote url and branch in config
+
 ## 0.5.0
 
 ### Minor Changes
