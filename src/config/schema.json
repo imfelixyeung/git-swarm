@@ -18,6 +18,18 @@
                             "path": {
                                 "type": "string"
                             },
+                            "url": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "branch": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
                             "environment": {
                                 "anyOf": [
                                     {

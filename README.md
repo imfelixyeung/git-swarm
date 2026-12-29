@@ -49,6 +49,7 @@ git swarm checkout feature/my-branch
 | `remote` | List remotes for each repo |
 | `exec <command...>` | Run an arbitrary shell command in every repo |
 | `doctor` | Run diagnostics |
+| `config <subcommand>` | Configuration commands (`init`, `refresh`, `install`) |
 
 ## Global Options
 
@@ -132,7 +133,7 @@ git swarm --parallel 8 exec "git reset --hard origin/main"
 
 ## Configuration
 
-`git-swarm.config.yaml` in the swarm root stores default options and per-repository environment variables:
+`git-swarm.config.yaml` in the swarm root stores default options and per-repository settings:
 
 ```yaml
 options:
@@ -141,15 +142,31 @@ options:
 
 repositories:
   - path: "."
+    url: https://github.com/moodle/moodle.git
+    branch: MOODLE_503_STABLE
     environment:
       CUSTOM_ENV: test
   - path: "apps/web"
+    url: git@github.com:owner/web.git
+    branch: main
     environment:
       CUSTOM_ENV: prod
       GIT_SSH_COMMAND: "ssh -i ~/.ssh/id_ed25519_web"
 ```
 
-Values in `repositories[].environment` must be strings. For each repository, they are merged over the current process environment when git-swarm runs git commands or `exec`, allowing a repository to override variables such as `GIT_SSH_COMMAND` or define its own. These variables are also available to `--where` expressions under `environment`. Running `git-swarm config refresh` keeps existing `environment` entries for repositories that are still present.
+Values in `repositories[].environment` must be strings. For each repository, they are merged over the current process environment when git-swarm runs git commands or `exec`, allowing a repository to override variables such as `GIT_SSH_COMMAND` or define its own. These variables are also available to `--where` expressions under `environment`.
+
+Running `git-swarm config init` creates `git-swarm.config.yaml` for all discovered repositories, recording each repository's `url` (the `origin` fetch URL when present, otherwise the first remote) and current `branch` (omitted when detached or when no remote is configured). `git-swarm config refresh` updates the repository list, `url`, and `branch`, keeping existing `environment` entries for repositories that are still present.
+
+### Installing a swarm from a config file
+
+Use `git-swarm config install` to recreate a swarm on another machine or directory from a config file produced by `config init` or `config refresh`:
+
+```bash
+git-swarm config install path/to/git-swarm.config.yaml ./my-swarm
+```
+
+This clones every repository in `repositories` into its configured `path` under `./my-swarm`, checks out `branch` (or the remote's default branch when `branch` is omitted), and writes `git-swarm.config.yaml` into `./my-swarm`. If any repository in the config has no `url`, the command exits with an error without cloning anything.
 
 ## Examples
 

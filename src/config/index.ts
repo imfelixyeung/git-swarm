@@ -18,6 +18,8 @@ export const configSchema = z.object({
         .array(
             z.object({
                 path: z.string(),
+                url: z.string().nullish(),
+                branch: z.string().nullish(),
                 environment: z.record(z.string(), z.string()).nullish(),
             }),
         )
@@ -50,7 +52,7 @@ const file = () => Bun.file(CONFIG_FILE_NAME);
 const exists = async () => file().exists();
 
 const write = async (config: GitSwarmConfig) => {
-    await file().write(YAML.stringify(config, null, 4));
+    await file().write(YAML.stringify(config, null, 2));
 };
 
 let cache: GitSwarmConfig | null = null;

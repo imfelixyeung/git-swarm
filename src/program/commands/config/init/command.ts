@@ -10,6 +10,7 @@ import { compileQuery } from "@/git/filter";
 import { forEachRepo } from "@/git/worker";
 import { getProgramOptions } from "@/program";
 import { c } from "@/utils/colour";
+import { getRepositoryRemoteAndBranch } from "../repository-fields";
 
 type Options = {
     force?: boolean;
@@ -45,7 +46,12 @@ export const initCommand = new Command("init")
 
         const configData: GitSwarmConfig = {
             ...defaultConfig,
-            repositories: repos.map((repo) => ({ path: repo.path.relative })),
+            repositories: await Promise.all(
+                repos.map(async (repo) => ({
+                    path: repo.path.relative,
+                    ...(await getRepositoryRemoteAndBranch(repo.git)),
+                })),
+            ),
         };
 
         await config.write(configData);

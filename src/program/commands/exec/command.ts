@@ -1,5 +1,6 @@
 import { Command } from "commander";
-import { buildRepoEnv, forEachRepo } from "@/git/worker";
+import { buildRepoEnv } from "@/git/environment";
+import { forEachRepo } from "@/git/worker";
 import { getProgramOptions } from "@/program";
 import { c } from "@/utils/colour";
 

@@ -6,6 +6,7 @@ import { compileQuery } from "@/git/filter";
 import { forEachRepo } from "@/git/worker";
 import { getProgramOptions } from "@/program";
 import { c } from "@/utils/colour";
+import { getRepositoryRemoteAndBranch } from "../repository-fields";
 
 export const refreshCommand = new Command("refresh")
     .description(
@@ -47,14 +48,18 @@ export const refreshCommand = new Command("refresh")
 
         const configData: GitSwarmConfig = {
             ...oldConfig,
-            repositories: repos.map((repo) => {
-                const environment = environmentsByPath.get(
-                    resolve(root, repo.path.relative),
-                );
-                return environment === undefined
-                    ? { path: repo.path.relative }
-                    : { path: repo.path.relative, environment };
-            }),
+            repositories: await Promise.all(
+                repos.map(async (repo) => {
+                    const environment = environmentsByPath.get(
+                        resolve(root, repo.path.relative),
+                    );
+                    return {
+                        path: repo.path.relative,
+                        ...(await getRepositoryRemoteAndBranch(repo.git)),
+                        ...(environment !== undefined ? { environment } : {}),
+                    };
+                }),
+            ),
         };
 
         await config.write(configData);
